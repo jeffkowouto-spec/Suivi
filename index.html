@@ -2,74 +2,110 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Suivi Vinted</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suivi Vinted Pro</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 20px auto; padding: 0 10px; background: #f4f6f8; }
-    h1 { color: #007782; }
-    .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-    input, select, button { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
-    button { background: #007782; color: white; border: none; cursor: pointer; font-weight: bold; }
-    button:hover { background: #005a63; }
+    :root { --primary: #007782; --bg: #f4f6f8; }
+    body { font-family: system-ui, sans-serif; margin: 0; background: var(--bg); color: #333; }
+    
+    /* Navigation à onglets */
+    nav { background: var(--primary); display: flex; overflow-x: auto; }
+    nav button { background: none; border: none; color: white; padding: 15px 20px; font-weight: bold; cursor: pointer; opacity: 0.8; }
+    nav button.active { opacity: 1; border-bottom: 4px solid white; background: rgba(255,255,255,0.1); }
+    
+    .container { max-width: 1000px; margin: 20px auto; padding: 0 15px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    
+    .card { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .stat-box { background: white; padding: 15px; border-radius: 8px; text-align: center; }
+    .stat-box p { font-size: 20px; font-weight: bold; color: var(--primary); margin: 5px 0 0; }
+    
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    input, select, button { padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+    .btn-submit { background: var(--primary); color: white; font-weight: bold; cursor: pointer; border: none; }
+    
     table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
-    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
-    th { background: #007782; color: white; }
-    .stats { display: flex; gap: 20px; margin-bottom: 20px; }
-    .stat-box { flex: 1; background: white; padding: 15px; border-radius: 8px; text-align: center; }
-    .stat-box h3 { margin: 0; color: #555; font-size: 14px; }
-    .stat-box p { margin: 5px 0 0; font-size: 22px; font-weight: bold; color: #007782; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+    th { background: #eef2f5; }
   </style>
 </head>
 <body>
 
-  <h1>Tableau de bord Vinted</h1>
+  <nav>
+    <button class="nav-btn active" onclick="switchTab('sales')">📦 Ventes</button>
+    <button class="nav-btn" onclick="switchTab('calculator')">🧮 Calculateur Marge</button>
+    <button class="nav-btn" onclick="switchTab('settings')">⚙️ Options & Export</button>
+  </nav>
 
-  <div class="stats">
-    <div class="card stat-box">
-      <h3>Chiffre d'affaires</h3>
-      <p id="totalCA">0,00 €</p>
+  <div class="container">
+    
+    <!-- ONGLET 1 : VENTES -->
+    <div id="sales" class="tab-content active">
+      <div class="stats">
+        <div class="stat-box"><h3>CA Total</h3><p id="totalCA">0,00 €</p></div>
+        <div class="stat-box"><h3>Bénéfice</h3><p id="totalProfit">0,00 €</p></div>
+        <div class="stat-box"><h3>Ventes</h3><p id="totalSales">0</p></div>
+      </div>
+
+      <div class="card">
+        <h3>Ajouter une transaction</h3>
+        <form id="saleForm">
+          <input type="text" id="item" placeholder="Article" required>
+          <input type="number" step="0.01" id="buyPrice" placeholder="Achat (€)" required>
+          <input type="number" step="0.01" id="sellPrice" placeholder="Vente (€)" required>
+          <select id="status">
+            <option value="En attente">En attente</option>
+            <option value="Envoyé">Envoyé</option>
+            <option value="Terminé">Terminé</option>
+          </select>
+          <button type="submit" class="btn-submit">Ajouter</button>
+        </form>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Article</th><th>Achat</th><th>Vente</th><th>Bénéfice</th><th>Statut</th><th>Action</th></tr>
+        </thead>
+        <tbody id="salesTable"></tbody>
+      </table>
     </div>
-    <div class="card stat-box">
-      <h3>Bénéfice net</h3>
-      <p id="totalProfit">0,00 €</p>
+
+    <!-- ONGLET 2 : CALCULATEUR -->
+    <div id="calculator" class="tab-content">
+      <div class="card">
+        <h3>Calculer votre marge nette</h3>
+        <p>Estimez votre gain réel avant de publier une annonce :</p>
+        <form oninput="calcMargin()">
+          <input type="number" id="c_buy" placeholder="Prix d'achat (€)">
+          <input type="number" id="c_sell" placeholder="Prix de vente visé (€)">
+          <input type="number" id="c_pack" placeholder="Frais colis/carton (€)" value="0">
+        </form>
+        <h4 style="margin-top:15px;">Bénéfice estimé : <span id="c_result" style="color:var(--primary);">0,00 €</span></h4>
+      </div>
     </div>
-    <div class="card stat-box">
-      <h3>Ventes réalisées</h3>
-      <p id="totalSales">0</p>
+
+    <!-- ONGLET 3 : PARAMÈTRES / EXPORT -->
+    <div id="settings" class="tab-content">
+      <div class="card">
+        <h3>Sauvegarde & Synchronisation</h3>
+        <p>Exportez vos données sous forme de fichier pour les transférer sur votre mobile.</p>
+        <button onclick="exportData()" class="btn-submit" style="margin-right:10px;">Télécharger la sauvegarde (JSON)</button>
+      </div>
     </div>
+
   </div>
-
-  <div class="card">
-    <h2>Ajouter une vente</h2>
-    <form id="saleForm">
-      <input type="text" id="item" placeholder="Article" required>
-      <input type="number" step="0.01" id="buyPrice" placeholder="Prix d'achat (€)" required>
-      <input type="number" step="0.01" id="sellPrice" placeholder="Prix de vente (€)" required>
-      <select id="status">
-        <option value="En attente d'envoi">En attente d'envoi</option>
-        <option value="Envoyé">Envoyé</option>
-        <option value="Terminé">Terminé</option>
-      </select>
-      <button type="submit">Ajouter</button>
-    </form>
-  </div>
-
-  <table>
-    <thead>
-      <tr>
-        <th>Article</th>
-        <th>Achat</th>
-        <th>Vente</th>
-        <th>Bénéfice</th>
-        <th>Statut</th>
-        <th>Action</th>
-      </tr>
-    </thead>
-    <tbody id="salesTable"></tbody>
-  </table>
 
   <script>
     let sales = JSON.parse(localStorage.getItem('vinted_sales')) || [];
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      event.currentTarget.classList.add('active');
+    }
 
     function updateDashboard() {
       const tbody = document.getElementById('salesTable');
@@ -86,11 +122,10 @@
             <td><strong>${sale.item}</strong></td>
             <td>${Number(sale.buyPrice).toFixed(2)} €</td>
             <td>${Number(sale.sellPrice).toFixed(2)} €</td>
-            <td style="color: ${itemProfit >= 0 ? 'green' : 'red'}">${itemProfit.toFixed(2)} €</td>
+            <td style="color:${itemProfit >= 0 ? 'green':'red'}">${itemProfit.toFixed(2)} €</td>
             <td>${sale.status}</td>
-            <td><button onclick="deleteSale(${index})" style="background:#e74c3c;">X</button></td>
-          </tr>
-        `;
+            <td><button onclick="deleteSale(${index})" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">X</button></td>
+          </tr>`;
       });
 
       document.getElementById('totalCA').textContent = ca.toFixed(2) + ' €';
@@ -111,9 +146,21 @@
       updateDashboard();
     });
 
-    function deleteSale(index) {
-      sales.splice(index, 1);
-      updateDashboard();
+    function deleteSale(i) { sales.splice(i, 1); updateDashboard(); }
+
+    function calcMargin() {
+      const buy = parseFloat(document.getElementById('c_buy').value) || 0;
+      const sell = parseFloat(document.getElementById('c_sell').value) || 0;
+      const pack = parseFloat(document.getElementById('c_pack').value) || 0;
+      document.getElementById('c_result').textContent = (sell - buy - pack).toFixed(2) + ' €';
+    }
+
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(sales));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", "sauvegarde_vinted.json");
+      dlAnchor.click();
     }
 
     updateDashboard();
